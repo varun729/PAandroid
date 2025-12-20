@@ -62,3 +62,63 @@
 - Show a simple textual feed in the first fragment.
 - Add a button to open the system alarm creation flow.
 - Add unit/instrumented tests for store and security flag.
+
+---
+
+## Build, Install, and Test on a Physical Android Device
+
+The quickest path is to install a debug build on your phone. A release build is optional if you want a distributable APK.
+
+### Option A — Android Studio (Debug APK)
+1. Open this project in Android Studio.
+2. From the top menu: Build → Build Bundle(s) / APK(s) → Build APK(s).
+3. When the build finishes, Studio shows a notification with a “locate” link.
+   - Output path: `app/build/outputs/apk/debug/app-debug.apk`.
+4. Install on device:
+   - Via USB: enable Developer options and USB debugging on the phone, connect via USB, then click Run in Studio, or install the APK using `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+   - Without USB: share the APK to the phone (Drive/AirDrop/email), then open it and allow “Install unknown apps” for the app you use to open the file (Files/Drive/etc.).
+
+### Option B — Command Line (Debug APK)
+1. From project root:
+   - macOS/Linux: `./gradlew assembleDebug`
+   - Windows: `gradlew.bat assembleDebug`
+2. APK path: `app/build/outputs/apk/debug/app-debug.apk`.
+3. Install with ADB (USB debugging enabled on device):
+   - Verify device: `adb devices` (should show the device as "device").
+   - Install: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+   - Alternatively: `./gradlew installDebug` builds and installs in one step.
+
+### Optional — Release APK (Signed)
+Use Android Studio: Build → Generate Signed Bundle / APK → APK → create/select a keystore → choose `release` → finish.
+The signed file will be at `app/build/outputs/apk/release/app-release.apk`.
+
+### First‑run permissions and settings
+- Notification access is required for the unified feed: Settings → Notifications → Notification access → enable for “PAandroid”.
+- On Android 13+ accept the post-notifications permission prompt if shown on first launch.
+- For stability on some OEMs, consider disabling battery optimizations for the app if notification capture is inconsistent.
+
+### Running tests on a device (instrumented tests)
+Instrumented tests (like `FlagSecureTest`) run on an emulator or connected device:
+1. Connect a device with USB debugging enabled (or start an emulator).
+2. In Android Studio: Run → Run ‘All Tests in …’ under `app/src/androidTest`, or use Gradle:
+   - `./gradlew connectedAndroidTest`
+3. Unit tests (host JVM) run without a device:
+   - `./gradlew testDebugUnitTest`
+
+### Finding and installing `adb` (Android Debug Bridge)
+- Via Android Studio (recommended):
+  - Android Studio → Preferences (Settings on Windows) → Appearance & Behavior → System Settings → Android SDK → SDK Tools tab.
+  - Ensure “Android SDK Platform-Tools” is installed. `adb` path on macOS: `~/Library/Android/sdk/platform-tools/adb`.
+- Via Homebrew on macOS (CLI):
+  - `brew install android-platform-tools`
+  - Binary is typically at `/opt/homebrew/bin/adb` (Apple Silicon) or `/usr/local/bin/adb` (Intel).
+- Add to PATH (if needed):
+  - Temporary (current shell): `export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"`
+  - Permanent: add the same line to your shell profile (`~/.zshrc` for zsh, `~/.bashrc` or `~/.bash_profile` for bash), then `source` it or restart Terminal.
+- Verify: `adb version` and `which adb` should work.
+- If you set `ANDROID_SDK_ROOT` or `ANDROID_HOME`, `adb` is at `$ANDROID_SDK_ROOT/platform-tools/adb` or `$ANDROID_HOME/platform-tools/adb`.
+
+### Troubleshooting
+- If Gradle sync fails, install the required SDK/platform tools for compile/target SDK 36 in Android Studio.
+- If `adb install` reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, uninstall the existing app first or use `-r` to replace.
+- If the APK won’t open from a file manager, enable “Install unknown apps” for that app in system settings.
