@@ -15,6 +15,7 @@ data class NotificationEntry(
  * In-memory, thread-safe store for recent notifications. No persistence.
  */
 object NotificationStore {
+    private const val MAX_ENTRIES = 300
     private val nextId = AtomicLong(1L)
     private val entries = CopyOnWriteArrayList<NotificationEntry>()
     private val listeners = CopyOnWriteArrayList<(List<NotificationEntry>) -> Unit>()
@@ -28,6 +29,11 @@ object NotificationStore {
             postedAt = postedAt
         )
         entries.add(0, entry) // newest first
+        // Enforce retention cap (keep newest MAX_ENTRIES)
+        while (entries.size > MAX_ENTRIES) {
+            // remove from the end (oldest)
+            entries.removeAt(entries.size - 1)
+        }
         notifyListeners()
     }
 

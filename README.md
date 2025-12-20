@@ -55,6 +55,9 @@
 - Avoid logging sensitive content in production builds.
 - No network stack and no exporting of components (except required listener binding).
 - Minimize data retained; keep in-memory only for v0.1.
+  - In-memory notification store is capped to the most recent 300 entries to avoid unbounded growth.
+  - Android backups are disabled (`android:allowBackup="false"`).
+  - UI updates from notification callbacks are marshalled to the main thread to avoid thread-safety issues.
 
 ### Done in this iteration
 - Add `FLAG_SECURE` to prevent screenshots.

@@ -38,7 +38,10 @@ class FirstFragment : Fragment() {
             }
             if (isEmpty()) append(getString(R.string.no_notifications_yet))
         }
-        binding.textviewFirst.text = text
+        // Ensure UI update happens on the main thread even if notifications arrive off-main
+        binding.textviewFirst.post {
+            binding.textviewFirst.text = text
+        }
     }
 
     override fun onCreateView(

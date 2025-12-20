@@ -31,4 +31,44 @@ class NotificationStoreTest {
         NotificationStore.clear()
         assertTrue(NotificationStore.snapshot().isEmpty())
     }
+
+    @Test
+    fun listener_receivesImmediateSnapshotAndUpdates() {
+        var lastSize = -1
+        val received = mutableListOf<List<net.vagrawal.android.paandroid.notifications.NotificationEntry>>()
+        val listener: (List<net.vagrawal.android.paandroid.notifications.NotificationEntry>) -> Unit = {
+            received.add(it)
+            lastSize = it.size
+        }
+
+        NotificationStore.addListener(listener)
+        // immediate callback with current state (empty)
+        assertTrue(received.isNotEmpty())
+        assertEquals(0, lastSize)
+
+        NotificationStore.add("app.c", "t", "x", 3L)
+        assertEquals(1, lastSize)
+
+        NotificationStore.clear()
+        assertEquals(0, lastSize)
+
+        NotificationStore.removeListener(listener)
+    }
+
+    @Test
+    fun eviction_cap_keepsNewestAndDropsOldest() {
+        // Add more than the cap (300) to trigger eviction
+        NotificationStore.clear()
+        val total = 350
+        for (i in 0 until total) {
+            NotificationStore.add("app.$i", "t$i", "x$i", i.toLong())
+        }
+        val list = NotificationStore.snapshot()
+        // Expect cap of 300
+        assertEquals(300, list.size)
+        // Newest first: last added has i=349
+        assertEquals("app.349", list.first().appPackage)
+        // Oldest retained should be i=50 (since 50 oldest dropped)
+        assertEquals("app.50", list.last().appPackage)
+    }
 }
