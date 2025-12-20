@@ -8,6 +8,10 @@
     <string name="previous">Previous</string>
     <string name="no_notifications_yet">No notifications captured yet. Grant notification access in Settings.</string>
     <string name="alarm_from_pa">Reminder from Personal Assistant</string>
+    <string name="set_alarm">Set an alarm</string>
+    <string name="enable_notification_access">Enable notification access</string>
+    <string name="notification_access_explainer">To show your notifications here, enable notification access for PAandroid. Tap the button above to open Settings, toggle PAandroid on, then come back.</string>
+    <string name="unable_to_open_notification_access">Unable to open Notification Access settings on this device.</string>
 
     <string name="lorem_ipsum">
         Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam in scelerisque sem. Mauris

@@ -99,6 +99,7 @@ The signed file will be at `app/build/outputs/apk/release/app-release.apk`.
 - Notification access is required for the unified feed: Settings → Notifications → Notification access → enable for “PAandroid”.
 - On Android 13+ accept the post-notifications permission prompt if shown on first launch.
 - For stability on some OEMs, consider disabling battery optimizations for the app if notification capture is inconsistent.
+ - In‑app shortcut: if access isn’t granted, the app’s first screen shows a button “Enable notification access” that opens the correct Settings page. After enabling, return to the app to see notifications.
 
 ### Running tests on a device (instrumented tests)
 Instrumented tests (like `FlagSecureTest`) run on an emulator or connected device:

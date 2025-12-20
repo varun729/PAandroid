@@ -7,9 +7,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.provider.AlarmClock
+import android.provider.Settings
+import android.widget.Toast
 import net.vagrawal.android.paandroid.databinding.FragmentFirstBinding
 import net.vagrawal.android.paandroid.notifications.NotificationEntry
 import net.vagrawal.android.paandroid.notifications.NotificationStore
+import net.vagrawal.android.paandroid.notifications.NotificationAccess
 
 /**
  * A simple [Fragment] subclass as the default destination in the navigation.
@@ -57,19 +60,53 @@ class FirstFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         NotificationStore.addListener(storeListener)
-
-        binding.buttonFirst.setOnClickListener {
-            // Open the system alarm creation UI with a sensible default
-            val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
-                putExtra(AlarmClock.EXTRA_MESSAGE, getString(R.string.alarm_from_pa))
-            }
-            startActivity(intent)
-        }
+        setupButtonBehavior()
+        updateUiForAccess()
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         NotificationStore.removeListener(storeListener)
         _binding = null
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // When returning from Settings, re-evaluate access state
+        updateUiForAccess()
+    }
+
+    private fun setupButtonBehavior() {
+        binding.buttonFirst.setOnClickListener {
+            if (NotificationAccess.isNotificationAccessEnabled(requireContext())) {
+                // Open the system alarm creation UI with a sensible default
+                val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+                    putExtra(AlarmClock.EXTRA_MESSAGE, getString(R.string.alarm_from_pa))
+                }
+                startActivity(intent)
+            } else {
+                // Open Notification Listener settings to grant access
+                try {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                } catch (t: Throwable) {
+                    val toast = Toast.makeText(requireContext(), R.string.unable_to_open_notification_access, Toast.LENGTH_LONG)
+                    toast.show()
+                }
+            }
+        }
+    }
+
+    private fun updateUiForAccess() {
+        val enabled = NotificationAccess.isNotificationAccessEnabled(requireContext())
+        if (enabled) {
+            binding.buttonFirst.text = getString(R.string.set_alarm)
+            // If we have no notifications yet, show the hint; else the listener will populate
+            if (NotificationStore.snapshot().isEmpty()) {
+                binding.textviewFirst.text = getString(R.string.no_notifications_yet)
+            }
+        } else {
+            binding.buttonFirst.text = getString(R.string.enable_notification_access)
+            binding.textviewFirst.text = getString(R.string.notification_access_explainer)
+        }
     }
 }
