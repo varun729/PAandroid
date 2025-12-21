@@ -40,10 +40,15 @@
 ### Milestone 3: Filter notifications by app [ DONE ]
 - User should be able to fold a section by clicking the section heading to hide the notifications from that app temporarily.
 
+### Milestone 3.5: Fix the color theme [ DONE ]
+- Change the color theme to match the system theme.
+
 ### Milestone 4: In comes AI Agent
 - Build an AI agent based on Koog that consumes the notifications from apps
 - The agent will consume the content from the notification to take an action, or do something else.
-- For now, we will only change formatting of the notification text to be in a consistent format
+- For now, we will only change formatting of the notification text to be in a consistent format.
+- When a notification entry is clicked, it will populate a JSON object in memory that can consumed by the app to take different type of actions. To start with we can start with JSON entries like - app name, sender name, message, notification time.
+- If there are multiple notifications from the same app, then the AI agent should try to combine them into as few entries as possible, which will require some clustering logic.
 
 ### Milestone 5: Actions – Set Alarm (Local-Only)
 - Provide a simple action button to set an alarm using `AlarmClock.ACTION_SET_ALARM` intent.
