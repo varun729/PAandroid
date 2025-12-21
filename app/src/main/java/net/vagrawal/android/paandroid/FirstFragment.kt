@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.provider.AlarmClock
 import android.provider.Settings
 import android.widget.Toast
+import androidx.recyclerview.widget.LinearLayoutManager
 import net.vagrawal.android.paandroid.databinding.FragmentFirstBinding
 import net.vagrawal.android.paandroid.notifications.NotificationEntry
 import net.vagrawal.android.paandroid.notifications.NotificationStore
@@ -24,26 +25,16 @@ class FirstFragment : Fragment() {
     // This property is only valid between onCreateView and
     // onDestroyView.
     private val binding get() = _binding!!
+    private val feedAdapter = FeedAdapter()
     private val storeListener: (List<NotificationEntry>) -> Unit = { list ->
-        val text = buildString {
-            list.forEach { e ->
-                append("• ")
-                append(e.appPackage)
-                if (!e.title.isNullOrBlank()) {
-                    append(": ")
-                    append(e.title)
-                }
-                if (!e.text.isNullOrBlank()) {
-                    append(" — ")
-                    append(e.text)
-                }
-                append('\n')
+        val groupedItems = list.groupBy { it.appPackage }
+            .flatMap { (appPackage, entries) ->
+                listOf(FeedItem.Header(appPackage)) + entries.map { FeedItem.Notification(it) }
             }
-            if (isEmpty()) append(getString(R.string.no_notifications_yet))
-        }
         // Ensure UI update happens on the main thread even if notifications arrive off-main
-        binding.textviewFirst.post {
-            binding.textviewFirst.text = text
+        binding.recyclerviewFeed.post {
+            feedAdapter.submitList(groupedItems)
+            updateUiForAccess()
         }
     }
 
@@ -59,6 +50,10 @@ class FirstFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        binding.recyclerviewFeed.apply {
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = feedAdapter
+        }
         NotificationStore.addListener(storeListener)
         setupButtonBehavior()
         updateUiForAccess()
@@ -102,11 +97,18 @@ class FirstFragment : Fragment() {
             binding.buttonFirst.text = getString(R.string.set_alarm)
             // If we have no notifications yet, show the hint; else the listener will populate
             if (NotificationStore.snapshot().isEmpty()) {
+                binding.textviewFirst.visibility = View.VISIBLE
                 binding.textviewFirst.text = getString(R.string.no_notifications_yet)
+                binding.recyclerviewFeed.visibility = View.GONE
+            } else {
+                binding.textviewFirst.visibility = View.GONE
+                binding.recyclerviewFeed.visibility = View.VISIBLE
             }
         } else {
             binding.buttonFirst.text = getString(R.string.enable_notification_access)
+            binding.textviewFirst.visibility = View.VISIBLE
             binding.textviewFirst.text = getString(R.string.notification_access_explainer)
+            binding.recyclerviewFeed.visibility = View.GONE
         }
     }
 }
