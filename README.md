@@ -23,12 +23,12 @@
 
 ## Development Plan (v0.1 – 2025-12-20)
 
-### Milestone 0: Baseline and Safety
+### Milestone 0: Baseline and Safety [ DONE ]
 - Enforce no screenshots when the app is visible (FLAG_SECURE).
 - Do not declare any network permissions.
 - Keep all data in-memory initially; no persistence outside app process.
 
-### Milestone 1: Notification Intake (Read-Only)
+### Milestone 1: Notification Intake (Read-Only) [ DONE ]
 - Implement a `NotificationListenerService` to receive new notifications (user will need to grant listener access in system settings).
 - Extract minimal safe fields: app package, posted time, title, text snippet.
 - Store entries in a thread-safe in-memory store exposed to UI as read-only stream.
