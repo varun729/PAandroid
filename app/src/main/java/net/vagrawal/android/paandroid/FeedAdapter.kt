@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
+import net.vagrawal.android.paandroid.ai.AIAgent
 import net.vagrawal.android.paandroid.databinding.ItemHeaderBinding
 import net.vagrawal.android.paandroid.databinding.ItemNotificationBinding
 import net.vagrawal.android.paandroid.notifications.NotificationEntry
@@ -20,7 +21,7 @@ class FeedAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private val collapsedPackages = mutableSetOf<String>()
 
     fun submitNotifications(notifications: List<NotificationEntry>) {
-        rawNotifications = notifications
+        rawNotifications = AIAgent.process(notifications)
         updateDisplayItems()
     }
 
@@ -96,7 +97,8 @@ class FeedAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             binding.notificationTitle.text = notification.entry.title ?: "No Title"
             binding.notificationText.text = notification.entry.text ?: ""
             binding.root.setOnClickListener {
-                Toast.makeText(it.context, "Tapped notification from ${notification.entry.appPackage}", Toast.LENGTH_SHORT).show()
+                val json = AIAgent.toActionJson(notification.entry)
+                Toast.makeText(it.context, "Action JSON: $json", Toast.LENGTH_LONG).show()
             }
         }
     }

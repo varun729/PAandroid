@@ -1,0 +1,54 @@
+package net.vagrawal.android.paandroid.ai
+
+import net.vagrawal.android.paandroid.notifications.NotificationEntry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AIAgentTest {
+
+    @Test
+    fun process_formatsText() {
+        val entry = NotificationEntry(1L, "com.test", "Title", "Message", 100L)
+        val processed = AIAgent.process(listOf(entry))
+        
+        assertEquals(1, processed.size)
+        assertEquals("[Title]: Message", processed[0].text)
+    }
+
+    @Test
+    fun process_clustersSameApp() {
+        val entry1 = NotificationEntry(1L, "com.test", "Title1", "Message1", 100L)
+        val entry2 = NotificationEntry(2L, "com.test", "Title2", "Message2", 200L)
+        
+        val processed = AIAgent.process(listOf(entry1, entry2))
+        
+        assertEquals(1, processed.size)
+        assertTrue(processed[0].title?.contains("Summary for com.test") ?: false)
+        assertTrue(processed[0].text?.contains("[Title2]: Message2") ?: false)
+        assertTrue(processed[0].text?.contains("[Title1]: Message1") ?: false)
+    }
+
+    @Test
+    fun process_preservesDifferentApps() {
+        val entry1 = NotificationEntry(1L, "com.app1", "T1", "M1", 100L)
+        val entry2 = NotificationEntry(2L, "com.app2", "T2", "M2", 200L)
+        
+        val processed = AIAgent.process(listOf(entry1, entry2))
+        
+        assertEquals(2, processed.size)
+        assertEquals("com.app2", processed[0].appPackage)
+        assertEquals("com.app1", processed[1].appPackage)
+    }
+
+    @Test
+    fun toActionJson_producesCorrectFormat() {
+        val entry = NotificationEntry(1L, "com.test", "Sender", "Hello", 1000L)
+        val json = AIAgent.toActionJson(entry)
+        
+        assertTrue(json.contains("\"appName\": \"com.test\""))
+        assertTrue(json.contains("\"senderName\": \"Sender\""))
+        assertTrue(json.contains("\"message\": \"Hello\""))
+        assertTrue(json.contains("\"notificationTime\": 1000"))
+    }
+}
