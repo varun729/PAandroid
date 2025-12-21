@@ -126,3 +126,9 @@ Instrumented tests (like `FlagSecureTest`) run on an emulator or connected devic
 - If Gradle sync fails, install the required SDK/platform tools for compile/target SDK 36 in Android Studio.
 - If `adb install` reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, uninstall the existing app first or use `-r` to replace.
 - If the APK won’t open from a file manager, enable “Install unknown apps” for that app in system settings.
+
+---
+
+## License
+
+This project is licensed under the MIT License. See the `LICENSE` file for details.
