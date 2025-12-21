@@ -27,13 +27,9 @@ class FirstFragment : Fragment() {
     private val binding get() = _binding!!
     private val feedAdapter = FeedAdapter()
     private val storeListener: (List<NotificationEntry>) -> Unit = { list ->
-        val groupedItems = list.groupBy { it.appPackage }
-            .flatMap { (appPackage, entries) ->
-                listOf(FeedItem.Header(appPackage)) + entries.map { FeedItem.Notification(it) }
-            }
         // Ensure UI update happens on the main thread even if notifications arrive off-main
         binding.recyclerviewFeed.post {
-            feedAdapter.submitList(groupedItems)
+            feedAdapter.submitNotifications(list)
             updateUiForAccess()
         }
     }

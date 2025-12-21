@@ -9,21 +9,46 @@ import net.vagrawal.android.paandroid.databinding.ItemNotificationBinding
 import net.vagrawal.android.paandroid.notifications.NotificationEntry
 
 sealed class FeedItem {
-    data class Header(val appPackage: String) : FeedItem()
+    data class Header(val appPackage: String, val isCollapsed: Boolean) : FeedItem()
     data class Notification(val entry: NotificationEntry) : FeedItem()
 }
 
 class FeedAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    private var items: List<FeedItem> = emptyList()
+    private var rawNotifications: List<NotificationEntry> = emptyList()
+    private var displayItems: List<FeedItem> = emptyList()
+    private val collapsedPackages = mutableSetOf<String>()
 
-    fun submitList(newItems: List<FeedItem>) {
-        items = newItems
+    fun submitNotifications(notifications: List<NotificationEntry>) {
+        rawNotifications = notifications
+        updateDisplayItems()
+    }
+
+    private fun updateDisplayItems() {
+        displayItems = rawNotifications.groupBy { it.appPackage }
+            .flatMap { (appPackage, entries) ->
+                val isCollapsed = collapsedPackages.contains(appPackage)
+                val header = FeedItem.Header(appPackage, isCollapsed)
+                if (isCollapsed) {
+                    listOf(header)
+                } else {
+                    listOf(header) + entries.map { FeedItem.Notification(it) }
+                }
+            }
         notifyDataSetChanged()
     }
 
+    private fun toggleCollapsed(appPackage: String) {
+        if (collapsedPackages.contains(appPackage)) {
+            collapsedPackages.remove(appPackage)
+        } else {
+            collapsedPackages.add(appPackage)
+        }
+        updateDisplayItems()
+    }
+
     override fun getItemViewType(position: Int): Int {
-        return when (items[position]) {
+        return when (displayItems[position]) {
             is FeedItem.Header -> VIEW_TYPE_HEADER
             is FeedItem.Notification -> VIEW_TYPE_NOTIFICATION
         }
@@ -34,7 +59,7 @@ class FeedAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         return when (viewType) {
             VIEW_TYPE_HEADER -> {
                 val binding = ItemHeaderBinding.inflate(inflater, parent, false)
-                HeaderViewHolder(binding)
+                HeaderViewHolder(binding) { appPackage -> toggleCollapsed(appPackage) }
             }
             VIEW_TYPE_NOTIFICATION -> {
                 val binding = ItemNotificationBinding.inflate(inflater, parent, false)
@@ -45,17 +70,24 @@ class FeedAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        when (val item = items[position]) {
+        when (val item = displayItems[position]) {
             is FeedItem.Header -> (holder as HeaderViewHolder).bind(item)
             is FeedItem.Notification -> (holder as NotificationViewHolder).bind(item)
         }
     }
 
-    override fun getItemCount(): Int = items.size
+    override fun getItemCount(): Int = displayItems.size
 
-    class HeaderViewHolder(private val binding: ItemHeaderBinding) : RecyclerView.ViewHolder(binding.root) {
+    class HeaderViewHolder(
+        private val binding: ItemHeaderBinding,
+        private val onHeaderClick: (String) -> Unit
+    ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(header: FeedItem.Header) {
-            binding.headerText.text = header.appPackage
+            val suffix = if (header.isCollapsed) " [+]" else " [-]"
+            binding.headerText.text = "${header.appPackage}$suffix"
+            binding.root.setOnClickListener {
+                onHeaderClick(header.appPackage)
+            }
         }
     }
 

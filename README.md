@@ -33,11 +33,11 @@
 - Extract minimal safe fields: app package, posted time, title, text snippet.
 - Store entries in a thread-safe in-memory store exposed to UI as read-only stream.
 
-### Milestone 2: Scrollable Unified Feed [ LIVE TESTING ]
+### Milestone 2: Scrollable Unified Feed [ DONE ]
 - Update the main screen to show a scrollable list of sections per app with items underneath (initially: simple flat list with app headers inline; can iterate later).
 - Tapping an item: no external navigation yet; only UI feedback.
 
-### Milestone 3: Filter notifications by app
+### Milestone 3: Filter notifications by app [ DONE ]
 - User should be able to fold a section by clicking the section heading to hide the notifications from that app temporarily.
 
 ### Milestone 4: In comes AI Agent
