@@ -33,19 +33,27 @@
 - Extract minimal safe fields: app package, posted time, title, text snippet.
 - Store entries in a thread-safe in-memory store exposed to UI as read-only stream.
 
-### Milestone 2: Scrollable Unified Feed
+### Milestone 2: Scrollable Unified Feed [ LIVE TESTING ]
 - Update the main screen to show a scrollable list of sections per app with items underneath (initially: simple flat list with app headers inline; can iterate later).
 - Tapping an item: no external navigation yet; only UI feedback.
 
-### Milestone 3: Actions – Set Alarm (Local-Only)
+### Milestone 3: Filter notifications by app
+- User should be able to fold a section by clicking the section heading to hide the notifications from that app temporarily.
+
+### Milestone 4: In comes AI Agent
+- Build an AI agent based on Koog that consumes the notifications from apps
+- The agent will consume the content from the notification to take an action, or do something else.
+- For now, we will only change formatting of the notification text to be in a consistent format
+
+### Milestone 5: Actions – Set Alarm (Local-Only)
 - Provide a simple action button to set an alarm using `AlarmClock.ACTION_SET_ALARM` intent.
 - No data leaves the device; action stays within system alarm app.
 
-### Milestone 4: Tests
+### Milestone 6: Tests
 - Unit tests for the in-memory store (add/clear/order/group behavior).
 - Instrumented test to verify `FLAG_SECURE` is enabled on `MainActivity` window.
 
-### Milestone 5: Hardening and UX polish (Next)
+### Milestone 7: Hardening and UX polish (Next)
 - Sectioned list by application with headers.
 - Settings screen to enable/disable categories.
 - Optional persistence with encrypted storage (only if required and approved).
@@ -59,12 +67,17 @@
   - Android backups are disabled (`android:allowBackup="false"`).
   - UI updates from notification callbacks are marshalled to the main thread to avoid thread-safety issues.
 
-### Done in this iteration
-- Add `FLAG_SECURE` to prevent screenshots.
-- Implement basic notification listener and in-memory store.
-- Show a simple textual feed in the first fragment.
-- Add a button to open the system alarm creation flow.
-- Add unit/instrumented tests for store and security flag.
+### Future Features
+- Answer phone calls and take notes (voice recognition)
+- Read notifications and combine information from multiple notifications to provide a single entry for the user
+- Identify emails and take necessary action using Gmail/FastMail API
+  - spam deletion
+  - archive for payments
+- When user clicks an entry, then the information from the entry should be pulled into a standard JSON (in memory) format that can be consumed by top-level actions in this app. The actions will only be enabled if applicable for a certain item. Actions can be, for example:
+  - Set an alarm
+  - Send a message to a contact (confirmation required)
+  - Go to the corresponding app
+  - Delete in the corresponding app (this should only be enabled for supported apps) (confirmation required)
 
 ---
 
