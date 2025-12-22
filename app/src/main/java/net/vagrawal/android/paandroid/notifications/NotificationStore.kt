@@ -9,7 +9,17 @@ data class NotificationEntry(
     val title: String?,
     val text: String?,
     val postedAt: Long
-)
+) {
+    companion object {
+        val BY_POSTED_AT_DESCENDING = compareByDescending<NotificationEntry> { it.postedAt }
+        val ARE_CONTENTS_THE_SAME = Comparator<NotificationEntry> { e1, e2 ->
+            if (e1.appPackage == e2.appPackage &&
+                e1.title == e2.title &&
+                e1.text == e2.text
+            ) 0 else -1
+        }
+    }
+}
 
 /**
  * In-memory, thread-safe store for recent notifications. No persistence.
@@ -28,6 +38,7 @@ object NotificationStore {
             text = text,
             postedAt = postedAt
         )
+        if (entries.any { NotificationEntry.ARE_CONTENTS_THE_SAME.compare(it, entry) == 0 }) return
         entries.add(0, entry) // newest first
         // Enforce retention cap (keep newest MAX_ENTRIES)
         while (entries.size > MAX_ENTRIES) {

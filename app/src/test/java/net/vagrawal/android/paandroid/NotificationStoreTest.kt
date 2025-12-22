@@ -1,5 +1,6 @@
 package net.vagrawal.android.paandroid
 
+import net.vagrawal.android.paandroid.notifications.NotificationEntry
 import net.vagrawal.android.paandroid.notifications.NotificationStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,6 +12,30 @@ class NotificationStoreTest {
     @Before
     fun setUp() {
         NotificationStore.clear()
+    }
+
+    @Test
+    fun comparator_sortsCorrectly() {
+        val e1 = NotificationEntry(1L, "p1", "t1", "x1", 100L)
+        val e2 = NotificationEntry(2L, "p2", "t2", "x2", 300L)
+        val e3 = NotificationEntry(3L, "p3", "t3", "x3", 200L)
+
+        val list = listOf(e1, e2, e3)
+        val sorted = list.sortedWith(NotificationEntry.BY_POSTED_AT_DESCENDING)
+
+        assertEquals(300L, sorted[0].postedAt)
+        assertEquals(200L, sorted[1].postedAt)
+        assertEquals(100L, sorted[2].postedAt)
+    }
+
+    @Test
+    fun comparator_contentsEqual_returnsZero() {
+        val e1 = NotificationEntry(1L, "p1", "t1", "x1", 100L)
+        val e2 = NotificationEntry(2L, "p1", "t1", "x1", 100L)
+        val e3 = NotificationEntry(3L, "p2", "t1", "x1", 100L)
+
+        assertEquals(0, NotificationEntry.ARE_CONTENTS_THE_SAME.compare(e1, e2))
+        assertTrue(NotificationEntry.ARE_CONTENTS_THE_SAME.compare(e1, e3) != 0)
     }
 
     @Test

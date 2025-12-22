@@ -43,7 +43,7 @@
 ### Milestone 3.5: Fix the color theme [ DONE ]
 - Change the color theme to match the system theme.
 
-### Milestone 4: In comes AI Agent
+### Milestone 4: In comes AI Agent [ IN PROGRESS ]
 - Build an AI agent based on JetBrains Koog (https://www.jetbrains.com/koog/, available on Maven Central) that consumes the notifications from apps
 - The agent will consume the content from the notification to take an action, or do something else.
 - For now, we will only change formatting of the notification text to be in a consistent format.
