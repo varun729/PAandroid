@@ -17,8 +17,8 @@ class NotificationProcessingAgent(private val apiKey: String) {
 
     private fun createAgent() = AIAgent<Pair<String, List<NotificationEntry>>, List<NotificationEntry>>(
         promptExecutor = simpleOpenRouterExecutor(apiKey),
-        llmModel = OpenRouterModels.GPT4o,
-        systemPrompt = "You are a helpful assistant that summarizes notifications by combining similar notifications together into a single notification. The notifications are stored as JSON objects with three keys - title, text, and postedAt (timestamp). When you receive a list of these JSON objects to summarize, you will find similar ones and combine then into a single JSON entry and summarize that entry. The combined entry should use the timestamp of the most recent time stamp. You should respond with a list of the summarized JSON objects.",
+        llmModel = OpenRouterModels.Mistral7B,
+        systemPrompt = "You are a helpful assistant that summarizes notifications by combining similar notifications together into a single notification. The notifications are stored as JSON objects with three keys - title, text, and postedAt (timestamp). When you receive a list of these JSON objects to summarize, you will find similar ones and combine then into a single JSON entry and summarize that entry. The combined entry should use the timestamp of the most recent time stamp. You should respond with a list of the summarized JSON objects. DO NOT wrap the JSON in markdown code blocks. Just return the raw JSON array.",
         strategy = functionalStrategy { input ->
             val appPackage = input.first
             val combinedAppNotifications = serializeMiniEntries(input.second)
@@ -41,33 +41,21 @@ class NotificationProcessingAgent(private val apiKey: String) {
         val result = mutableListOf<NotificationEntry>()
         
         for ((appPackage, entries) in grouped) {
-            if (entries.size > 1) {
-                // Combine entries for the same app
-                // For now, let's just create a summary entry
-                try {
-                    val summarizedEntries = createAgent().run(Pair(appPackage, entries))
+            try {
+                val summarizedEntries = createAgent().run(Pair(appPackage, entries))
 
-                    for (entry in summarizedEntries) {
-                        result.add(entry)
-                    }
-                } catch (e: Exception) {
-                    // Fallback if AI fails or in tests where it might return invalid JSON
-                    for (entry in entries) {
-                        result.add(
-                            entry.copy(
-                                text = "[AGENT FAILED] [${e.message}] [${entry.title}]: ${entry.text}"
-                            )
-                        )
-                    }
+                for (entry in summarizedEntries) {
+                    result.add(entry)
                 }
-            } else {
-                // Single notification, just format it
-                val entry = entries.first()
-                result.add(
-                    entry.copy(
-                        text = "[${entry.title}]: ${entry.text}"
+            } catch (e: Exception) {
+                // Fallback if AI fails or in tests where it might return invalid JSON
+                for (entry in entries) {
+                    result.add(
+                        entry.copy(
+                            text = "[AGENT FAILED] [${e.message}] [${entry.title}]: ${entry.text}"
+                        )
                     )
-                )
+                }
             }
         }
         
@@ -94,7 +82,19 @@ class NotificationProcessingAgent(private val apiKey: String) {
             appPackage: String
         ): List<NotificationEntry> {
             val list = mutableListOf<NotificationEntry>()
-            val jsonArray = JSONArray(json)
+            
+            // Strip markdown code blocks if present
+            val cleanJson = json.trim().let {
+                if (it.startsWith("```")) {
+                    it.removeSurrounding("```json", "```")
+                        .removeSurrounding("```", "```")
+                        .trim()
+                } else {
+                    it
+                }
+            }
+
+            val jsonArray = JSONArray(cleanJson)
 
             for (i in 0 until jsonArray.length()) {
                 val obj = jsonArray.getJSONObject(i)

@@ -69,4 +69,25 @@ class AIAgentTest {
         assertTrue(json.contains("\"message\": \"Hello\""))
         assertTrue(json.contains("\"notificationTime\": 1000"))
     }
+
+    @Test
+    fun deserializeToEntries_handlesMarkdownJson() {
+        val markdownJson = """
+            ```json
+            [
+              {
+                "title": "Summary",
+                "text": "Message",
+                "postedAt": 12345
+              }
+            ]
+            ```
+        """.trimIndent()
+        
+        val entries = NotificationProcessingAgent.deserializeToEntries(markdownJson, "com.test")
+        assertEquals(1, entries.size)
+        assertEquals("Summary", entries[0].title)
+        assertEquals("Message", entries[0].text)
+        assertEquals(12345L, entries[0].postedAt)
+    }
 }
