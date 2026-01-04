@@ -17,7 +17,7 @@ class NotificationProcessingAgent(private val apiKey: String) {
 
     private fun createAgent() = AIAgent<Pair<String, List<NotificationEntry>>, List<NotificationEntry>>(
         promptExecutor = simpleOpenRouterExecutor(apiKey),
-        llmModel = OpenRouterModels.Mistral7B,
+        llmModel = OpenRouterModels.GPT4oMini,
         systemPrompt = "You are a helpful assistant that summarizes notifications by combining similar notifications together into a single notification. The notifications are stored as JSON objects with three keys - title, text, and postedAt (timestamp). When you receive a list of these JSON objects to summarize, you will find similar ones and combine then into a single JSON entry and summarize that entry. The combined entry should use the timestamp of the most recent time stamp. You should respond with a list of the summarized JSON objects. DO NOT wrap the JSON in markdown code blocks. Just return the raw JSON array.",
         strategy = functionalStrategy { input ->
             val appPackage = input.first
@@ -77,12 +77,17 @@ class NotificationProcessingAgent(private val apiKey: String) {
 
         fun deserializeToEntries(
             @LLMDescription("Serialized list of mini-notification entries.")
-            json: String,
+            json: String?,
             @LLMDescription("Name of the application package.")
             appPackage: String
         ): List<NotificationEntry> {
             val list = mutableListOf<NotificationEntry>()
             
+            // Handle empty or blank response
+            if (json.isNullOrBlank()) {
+                return emptyList()
+            }
+
             // Strip markdown code blocks if present
             val cleanJson = json.trim().let {
                 if (it.startsWith("```")) {
