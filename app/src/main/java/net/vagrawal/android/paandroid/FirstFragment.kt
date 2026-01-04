@@ -10,6 +10,7 @@ import android.provider.AlarmClock
 import android.provider.Settings
 import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
+import kotlinx.coroutines.runBlocking
 import net.vagrawal.android.paandroid.databinding.FragmentFirstBinding
 import net.vagrawal.android.paandroid.notifications.NotificationEntry
 import net.vagrawal.android.paandroid.notifications.NotificationStore
@@ -29,8 +30,10 @@ class FirstFragment : Fragment() {
     private val storeListener: (List<NotificationEntry>) -> Unit = { list ->
         // Ensure UI update happens on the main thread even if notifications arrive off-main
         binding.recyclerviewFeed.post {
-            feedAdapter.submitNotifications(list)
-            updateUiForAccess()
+            runBlocking {
+                feedAdapter.submitNotifications(list)
+                updateUiForAccess()
+            }
         }
     }
 

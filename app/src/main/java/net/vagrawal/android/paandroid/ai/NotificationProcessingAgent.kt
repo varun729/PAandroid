@@ -1,0 +1,94 @@
+package net.vagrawal.android.paandroid.ai
+
+import ai.koog.agents.core.agent.AIAgent
+import ai.koog.prompt.executor.clients.openrouter.OpenRouterModels
+import ai.koog.prompt.executor.llms.all.simpleOpenRouterExecutor
+import net.vagrawal.android.paandroid.BuildConfig
+import net.vagrawal.android.paandroid.notifications.NotificationEntry
+import org.json.JSONArray
+
+/**
+ * AI Agent for processing notifications.
+ */
+object NotificationProcessingAgent {
+
+    val apiKey = BuildConfig.OPENROUTER_API_KEY // using BuildConfig in gradle
+    val aiAgent = AIAgent(
+        promptExecutor = simpleOpenRouterExecutor(apiKey),
+        llmModel = OpenRouterModels.GPT4o,
+        systemPrompt = "You are a helpful assistant that summarizes notifications by combining similar notifications together into a single notification. The notifications are stored as JSON objects with three keys - title, text, and postedAt (timestamp). When you receive a list of these JSON objects to summarize, you will find similar ones and combine then into a single JSON entry and summarize that entry. The combined entry should use the timestamp of the most recent time stamp. You should respond with a list of the summarized JSON objects.",
+    )
+
+    fun serializeMiniEntries(entries: List<NotificationEntry>): String {
+        return entries.joinToString(prefix = "[", postfix = "]", separator = ",") { entry ->
+            val escapedTitle = entry.title?.replace("\"", "\\\"") ?: ""
+            val escapedText = entry.text?.replace("\"", "\\\"") ?: ""
+            """{"title":"$escapedTitle","text":"$escapedText","postedAt":${entry.postedAt}}"""
+        }
+    }
+
+    fun deserializeToEntries(json: String, appPackage: String): List<NotificationEntry> {
+        val list = mutableListOf<NotificationEntry>()
+        val jsonArray = JSONArray(json)
+
+        for (i in 0 until jsonArray.length()) {
+            val obj = jsonArray.getJSONObject(i)
+            list.add(
+                NotificationEntry(
+                    id = -1L, // Placeholder ID
+                    appPackage = appPackage,
+                    title = obj.optString("title"),
+                    text = obj.optString("text"),
+                    postedAt = obj.optLong("postedAt")
+                )
+            )
+        }
+        return list
+    }
+
+    /**
+     * Processes notifications:
+     * 1. Formats notification text.
+     * 2. Clusters notifications from the same app into fewer entries.
+     */
+    suspend fun process(notifications: List<NotificationEntry>): List<NotificationEntry> {
+        // Clustering logic: Group by app package
+        val grouped = notifications.groupBy { it.appPackage }
+        
+        val result = mutableListOf<NotificationEntry>()
+        
+        for ((appPackage, entries) in grouped) {
+            if (entries.size > 1) {
+                // Combine entries for the same app
+                // For now, let's just create a summary entry
+                val combinedAppNotifications = serializeMiniEntries(entries)
+
+                val summarizedAppNotifications = aiAgent.run(combinedAppNotifications)
+                var summarizedEntries = deserializeToEntries(summarizedAppNotifications, appPackage)
+
+                for (entry in summarizedEntries) {
+                    result.add(entry)
+                }
+            } else {
+                // Single notification, just format it
+                val entry = entries.first()
+                result.add(entry)
+            }
+        }
+        
+        // Return sorted by postedAt descending (newest first)
+        return result.sortedByDescending { it.postedAt }
+    }
+
+    fun toActionJson(entry: NotificationEntry): String {
+        // App Name, Sender Name, Message, Notification Time
+        return """
+        {
+            "appName": "${entry.appPackage}",
+            "senderName": "${entry.title ?: "Unknown"}",
+            "message": "${entry.text ?: ""}",
+            "notificationTime": ${entry.postedAt}
+        }
+        """.trimIndent()
+    }
+}

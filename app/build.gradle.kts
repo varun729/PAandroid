@@ -1,6 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+}
+
+val appProps = Properties()
+val appPropertiesFile = File(rootProject.rootDir,"paandroid.properties")
+if (appPropertiesFile.exists() && appPropertiesFile.isFile) {
+    appPropertiesFile.inputStream().use {
+        appProps.load(it)
+    }
 }
 
 android {
@@ -26,6 +36,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            buildConfigField("String", "OPENROUTER_API_KEY", appProps.getProperty("OPENROUTER_API_KEY"))
+        }
+        debug {
+            buildConfigField("String", "OPENROUTER_API_KEY", appProps.getProperty("OPENROUTER_API_KEY"))
         }
     }
     compileOptions {
@@ -37,6 +51,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 }
 
@@ -47,6 +62,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.navigation.fragment.ktx)
     implementation(libs.androidx.navigation.ui.ktx)
+    implementation(libs.koog.agents)
     // implementation("org.jetbrains.koog:koog-core:0.0.1")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
