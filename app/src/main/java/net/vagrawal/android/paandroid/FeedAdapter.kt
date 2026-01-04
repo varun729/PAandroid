@@ -4,9 +4,7 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
+import net.vagrawal.android.paandroid.ai.AIAgentService
 import net.vagrawal.android.paandroid.ai.NotificationProcessingAgent
 import net.vagrawal.android.paandroid.databinding.ItemHeaderBinding
 import net.vagrawal.android.paandroid.databinding.ItemNotificationBinding
@@ -17,14 +15,20 @@ sealed class FeedItem {
     data class Notification(val entry: NotificationEntry) : FeedItem()
 }
 
-class FeedAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+class FeedAdapter(private val aiAgentServiceProvider: () -> AIAgentService?) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private var rawNotifications: List<NotificationEntry> = emptyList()
     private var displayItems: List<FeedItem> = emptyList()
     private val collapsedPackages = mutableSetOf<String>()
 
     suspend fun submitNotifications(notifications: List<NotificationEntry>) {
-        rawNotifications = NotificationProcessingAgent.process(notifications)
+        val service = aiAgentServiceProvider()
+        rawNotifications = if (service != null) {
+            service.processNotifications(notifications)
+        } else {
+            // Fallback if service is not yet bound
+            notifications
+        }
         updateDisplayItems()
     }
 
@@ -67,7 +71,7 @@ class FeedAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             }
             VIEW_TYPE_NOTIFICATION -> {
                 val binding = ItemNotificationBinding.inflate(inflater, parent, false)
-                NotificationViewHolder(binding)
+                NotificationViewHolder(binding, aiAgentServiceProvider)
             }
             else -> throw IllegalArgumentException("Unknown view type: $viewType")
         }
@@ -95,12 +99,20 @@ class FeedAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         }
     }
 
-    class NotificationViewHolder(private val binding: ItemNotificationBinding) : RecyclerView.ViewHolder(binding.root) {
+    class NotificationViewHolder(
+        private val binding: ItemNotificationBinding,
+        private val aiAgentServiceProvider: () -> AIAgentService?
+    ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(notification: FeedItem.Notification) {
             binding.notificationTitle.text = notification.entry.title ?: "No Title"
             binding.notificationText.text = notification.entry.text ?: ""
             binding.root.setOnClickListener {
-                val json = NotificationProcessingAgent.toActionJson(notification.entry)
+                val service = aiAgentServiceProvider()
+                val json = if (service != null) {
+                    service.getActionJson(notification.entry)
+                } else {
+                    NotificationProcessingAgent.toActionJson(notification.entry)
+                }
                 Toast.makeText(it.context, "Action JSON: $json", Toast.LENGTH_LONG).show()
             }
         }

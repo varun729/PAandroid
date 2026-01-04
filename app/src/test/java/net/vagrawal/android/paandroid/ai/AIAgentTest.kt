@@ -1,6 +1,7 @@
 package net.vagrawal.android.paandroid.ai
 
 import kotlinx.coroutines.runBlocking
+import net.vagrawal.android.paandroid.BuildConfig
 import net.vagrawal.android.paandroid.notifications.NotificationEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -8,11 +9,13 @@ import org.junit.Test
 
 class AIAgentTest {
 
+    private val agent = NotificationProcessingAgent(BuildConfig.OPENROUTER_API_KEY)
+
     @Test
     fun process_formatsText() {
         val entry = NotificationEntry(1L, "com.test", "Title", "Message", 100L)
         val processed = runBlocking {
-            NotificationProcessingAgent.process(listOf(entry))
+            agent.process(listOf(entry))
         }
         
         assertEquals(1, processed.size)
@@ -25,7 +28,7 @@ class AIAgentTest {
         val entry2 = NotificationEntry(2L, "com.test", "Title2", "Message2", 200L)
         
         val processed = runBlocking {
-            NotificationProcessingAgent.process(listOf(entry1, entry2))
+            agent.process(listOf(entry1, entry2))
         }
         
         // Clustered or fallback
@@ -48,7 +51,7 @@ class AIAgentTest {
         val entry2 = NotificationEntry(2L, "com.app2", "T2", "M2", 200L)
         
         val processed = runBlocking {
-            NotificationProcessingAgent.process(listOf(entry1, entry2))
+            agent.process(listOf(entry1, entry2))
         }
         
         assertEquals(2, processed.size)
