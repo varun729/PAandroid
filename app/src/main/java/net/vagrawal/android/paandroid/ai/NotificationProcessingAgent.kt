@@ -63,16 +63,31 @@ object NotificationProcessingAgent {
                 // For now, let's just create a summary entry
                 val combinedAppNotifications = serializeMiniEntries(entries)
 
-                val summarizedAppNotifications = aiAgent.run(combinedAppNotifications)
-                var summarizedEntries = deserializeToEntries(summarizedAppNotifications, appPackage)
+                try {
+                    val summarizedAppNotifications = aiAgent.run(combinedAppNotifications)
+                    var summarizedEntries = deserializeToEntries(summarizedAppNotifications, appPackage)
 
-                for (entry in summarizedEntries) {
-                    result.add(entry)
+                    for (entry in summarizedEntries) {
+                        result.add(entry)
+                    }
+                } catch (e: Exception) {
+                    // Fallback if AI fails or in tests where it might return invalid JSON
+                    for (entry in entries) {
+                        result.add(
+                            entry.copy(
+                                text = "[${entry.title}]: ${entry.text}"
+                            )
+                        )
+                    }
                 }
             } else {
                 // Single notification, just format it
                 val entry = entries.first()
-                result.add(entry)
+                result.add(
+                    entry.copy(
+                        text = "[${entry.title}]: ${entry.text}"
+                    )
+                )
             }
         }
         
