@@ -1,8 +1,10 @@
 package net.vagrawal.android.paandroid.notifications
 
+import kotlinx.serialization.Serializable
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
 
+@Serializable
 data class NotificationEntry(
     val id: Long,
     val appPackage: String,
