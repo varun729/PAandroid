@@ -29,6 +29,8 @@ class NotificationProcessingAgent(private val apiKey: String) {
         },
     )
 
+    private val cache = mutableMapOf<Int, List<NotificationEntry>>()
+
     /**
      * Processes notifications:
      * 1. Formats notification text.
@@ -42,7 +44,10 @@ class NotificationProcessingAgent(private val apiKey: String) {
         
         for ((appPackage, entries) in grouped) {
             try {
-                val summarizedEntries = createAgent().run(Pair(appPackage, entries))
+                val cacheKey = (appPackage + entries.hashCode()).hashCode()
+                val summarizedEntries = cache.getOrPut(cacheKey) {
+                    createAgent().run(Pair(appPackage, entries))
+                }
 
                 for (entry in summarizedEntries) {
                     result.add(entry)
