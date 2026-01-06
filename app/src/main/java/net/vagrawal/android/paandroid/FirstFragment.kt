@@ -1,7 +1,11 @@
 package net.vagrawal.android.paandroid
 
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
 import android.os.Bundle
+import android.os.IBinder
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
@@ -10,6 +14,8 @@ import android.provider.AlarmClock
 import android.provider.Settings
 import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
+import kotlinx.coroutines.runBlocking
+import net.vagrawal.android.paandroid.ai.AIAgentService
 import net.vagrawal.android.paandroid.databinding.FragmentFirstBinding
 import net.vagrawal.android.paandroid.notifications.NotificationEntry
 import net.vagrawal.android.paandroid.notifications.NotificationStore
@@ -21,16 +27,33 @@ import net.vagrawal.android.paandroid.notifications.NotificationAccess
 class FirstFragment : Fragment() {
 
     private var _binding: FragmentFirstBinding? = null
+    private var aiAgentService: AIAgentService? = null
+    private var isBound = false
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(className: ComponentName, service: IBinder) {
+            val binder = service as AIAgentService.AIAgentBinder
+            aiAgentService = binder.getService()
+            isBound = true
+        }
+
+        override fun onServiceDisconnected(arg0: ComponentName) {
+            aiAgentService = null
+            isBound = false
+        }
+    }
 
     // This property is only valid between onCreateView and
     // onDestroyView.
     private val binding get() = _binding!!
-    private val feedAdapter = FeedAdapter()
+    private val feedAdapter = FeedAdapter { aiAgentService }
     private val storeListener: (List<NotificationEntry>) -> Unit = { list ->
         // Ensure UI update happens on the main thread even if notifications arrive off-main
         binding.recyclerviewFeed.post {
-            feedAdapter.submitNotifications(list)
-            updateUiForAccess()
+            runBlocking {
+                feedAdapter.submitNotifications(list)
+                updateUiForAccess()
+            }
         }
     }
 
@@ -53,6 +76,21 @@ class FirstFragment : Fragment() {
         NotificationStore.addListener(storeListener)
         setupButtonBehavior()
         updateUiForAccess()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Intent(requireContext(), AIAgentService::class.java).also { intent ->
+            requireContext().bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isBound) {
+            requireContext().unbindService(connection)
+            isBound = false
+        }
     }
 
     override fun onDestroyView() {
